@@ -45,7 +45,7 @@ const startServer = async () => {
         console.log("⏱ Realtime Cron:", new Date().toISOString());
 
         try {
-          await runRealtimeIntelligence(new Date());
+          // await runRealtimeIntelligence(new Date());
 
           console.log("✅ Realtime Cycle Completed");
         } catch (err) {

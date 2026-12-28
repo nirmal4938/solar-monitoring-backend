@@ -7,7 +7,7 @@ import Organization from "../models/Organization.js";
 import User from "../models/User.js";
 import Plant from "../models/Plant.js";
 import Inverter from "../models/Inverter.js";
-import Battery from "../models/Batteries.js"
+import Battery from "../models/Batteries.js";
 import AlertRule from "../models/AlertRule.js";
 import TariffConfig from "../models/TariffConfig.js";
 
@@ -31,7 +31,8 @@ import UserRole from "../models/UserRole.js";
 // Alert Rule Templates
 import { ALERT_RULE_TEMPLATES } from "./config/alertRuleTemplates.js";
 
-const MONGO_URI = "mongodb+srv://nirmal_mongo_db:lIVAxqEqVue786eP@lms.hgumitz.mongodb.net/solar-db?retryWrites=true&w=majority";
+const MONGO_URI =
+  "mongodb+srv://nirmal_mongo_db:lIVAxqEqVue786eP@lms.hgumitz.mongodb.net/solar-db?retryWrites=true&w=majority";
 
 const ORG_PLAN_CONFIG = {
   BASIC: { max_plants: 1, max_users: 3 },
@@ -160,7 +161,7 @@ async function seedFullDemo() {
     // -----------------------------------
     // 6️⃣ Alert Rules
     // -----------------------------------
-    const preparedRules = ALERT_RULE_TEMPLATES.map(template => ({
+    const preparedRules = ALERT_RULE_TEMPLATES.map((template) => ({
       ...template,
       organization_id: org._id,
       plant_id: template.scope_level !== "ORGANIZATION" ? plant._id : null,
@@ -345,31 +346,53 @@ async function seedFullDemo() {
     // -----------------------------------
     const permissions = [
       // PLANT
-      ["PLANT", "VIEW"], ["PLANT", "CREATE"],["PLANT", "EDIT"],["PLANT", "DELETE"],
+      ["PLANT", "VIEW"],
+      ["PLANT", "CREATE"],
+      ["PLANT", "EDIT"],
+      ["PLANT", "DELETE"],
       // BATTERY
-      ["BATTERY", "VIEW"],["BATTERY", "CONTROL"],
+      ["BATTERY", "VIEW"],
+      ["BATTERY", "CONTROL"],
       // BILLING
-      ["BILLING", "VIEW"],["BILLING", "EXPORT"],
+      ["BILLING", "VIEW"],
+      ["BILLING", "EXPORT"],
       // ESG
-      ["ESG", "VIEW"],["ESG", "EXPORT"],
+      ["ESG", "VIEW"],
+      ["ESG", "EXPORT"],
       // USER
-      ["USER", "CREATE"],["USER", "EDIT"],["USER", "DELETE"],
+      ["USER", "CREATE"],
+      ["USER", "EDIT"],
+      ["USER", "DELETE"],
       // Dashboards
-      ["GENERATION", "VIEW"],["CONSUMPTION", "VIEW"],["OPERATIONAL", "VIEW"],
+      ["GENERATION", "VIEW"],
+      ["CONSUMPTION", "VIEW"],
+      ["OPERATIONAL", "VIEW"],
     ];
 
     for (const [resource, action] of permissions) {
       await Permission.updateOne(
         { resource, action },
         { resource, action },
-        { upsert: true }
+        { upsert: true },
       );
     }
 
     const roles = [
-      { name: "SUPER_ADMIN", description: "Full system access", is_system_role: true },
-      { name: "ENERGY_MANAGER", description: "Plant & energy management", is_system_role: true },
-      { name: "ESG_AUDITOR", description: "Carbon & ESG reporting", is_system_role: true },
+      {
+        name: "SUPER_ADMIN",
+        description: "Full system access",
+        is_system_role: true,
+      },
+      {
+        name: "ENERGY_MANAGER",
+        description: "Plant & energy management",
+        is_system_role: true,
+      },
+      {
+        name: "ESG_AUDITOR",
+        description: "Carbon & ESG reporting",
+        is_system_role: true,
+      },
     ];
 
     const createdRoles = [];
@@ -377,36 +400,52 @@ async function seedFullDemo() {
       const r = await Role.findOneAndUpdate(
         { organization_id: org._id, name: role.name },
         { ...role, organization_id: org._id },
-        { upsert: true, new: true }
+        { upsert: true, new: true },
       );
       createdRoles.push(r);
     }
 
     // Role-Permission Mapping
     const allPermissions = await Permission.find({});
-    const getPermission = (res, act) => allPermissions.find(p => p.resource === res && p.action === act);
+    const getPermission = (res, act) =>
+      allPermissions.find((p) => p.resource === res && p.action === act);
 
     for (const role of createdRoles) {
       let allowed = [];
       if (role.name === "SUPER_ADMIN") allowed = allPermissions;
-      if (role.name === "ENERGY_MANAGER") allowed = [getPermission("PLANT","VIEW"), getPermission("PLANT","EDIT"), getPermission("BATTERY","VIEW"), getPermission("BATTERY","CONTROL"), getPermission("BILLING","VIEW")];
-      if (role.name === "ESG_AUDITOR") allowed = [getPermission("ESG","VIEW"), getPermission("ESG","EXPORT"), getPermission("BILLING","VIEW")];
+      if (role.name === "ENERGY_MANAGER")
+        allowed = [
+          getPermission("PLANT", "VIEW"),
+          getPermission("PLANT", "EDIT"),
+          getPermission("BATTERY", "VIEW"),
+          getPermission("BATTERY", "CONTROL"),
+          getPermission("BILLING", "VIEW"),
+        ];
+      if (role.name === "ESG_AUDITOR")
+        allowed = [
+          getPermission("ESG", "VIEW"),
+          getPermission("ESG", "EXPORT"),
+          getPermission("BILLING", "VIEW"),
+        ];
       for (const perm of allowed) {
         if (!perm) continue;
         await RolePermission.updateOne(
           { role_id: role._id, permission_id: perm._id },
           { role_id: role._id, permission_id: perm._id },
-          { upsert: true }
+          { upsert: true },
         );
       }
     }
 
     // Assign Super Admin
-    const superAdminRole = await Role.findOne({ organization_id: org._id, name: "SUPER_ADMIN" });
+    const superAdminRole = await Role.findOne({
+      organization_id: org._id,
+      name: "SUPER_ADMIN",
+    });
     await UserRole.updateOne(
       { user_id: adminUser._id, role_id: superAdminRole._id },
       { user_id: adminUser._id, role_id: superAdminRole._id },
-      { upsert: true }
+      { upsert: true },
     );
 
     console.log("✅ RBAC Bootstrap Completed");
@@ -414,7 +453,6 @@ async function seedFullDemo() {
     console.log("🎉 Full Demo Seed Completed Successfully");
     await mongoose.disconnect();
     process.exit(0);
-
   } catch (err) {
     console.error("❌ Seed Error:", err);
     await mongoose.disconnect();

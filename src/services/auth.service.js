@@ -59,6 +59,7 @@ export const signupService = async ({
 
 export const loginService = async ({ email, password }) => {
   const user = await userRepository.findByEmail(email);
+  console.log("user", user);
   if (!user) throw new Error("Invalid credentials");
 
   const isValid = await bcrypt.compare(password, user.password_hash);
